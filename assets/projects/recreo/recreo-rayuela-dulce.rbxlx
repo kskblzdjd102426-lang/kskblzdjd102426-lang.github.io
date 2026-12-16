@@ -113,7 +113,7 @@ for i, pos in ipairs(crumbPositions) do
 end
 
 -- Meta (tag "Finish")
-local finish = makePart("Finish", Vector3.new(8, 0.8, 7), Vector3.new(0, 0.8, -38.5), Color3.fromRGB(232, 80, 31), Enum.Material.Neon)
+local finish = makePart("Finish", Vector3.new(11, 0.8, 9), Vector3.new(0, 0.8, -38.5), Color3.fromRGB(232, 80, 31), Enum.Material.Neon)
 finish.CanTouch = true
 finish.CanCollide = true
 CollectionService:AddTag(finish, "Finish")
@@ -171,6 +171,7 @@ local StartRound = ensureRemote("StartRound")
 local CrumbCollected = ensureRemote("CrumbCollected")
 local Tick = ensureRemote("Tick")
 local RoundFinished = ensureRemote("RoundFinished")
+local PlayerRespawned = ensureRemote("PlayerRespawned")
 
 -- ── Estado de la ronda (demo de un jugador por servidor) ───
 type RoundState = {
@@ -294,6 +295,32 @@ local function startRound(player: Player)
 			if s.timeLeft <= 0 then
 				finishRound(false)
 				break
+			end
+		end
+	end)
+
+	-- Si el jugador se cae de la rayuela (ó sale del curso), vuelve al inicio.
+	task.spawn(function()
+		local myState = s
+		while state == myState and s.running do
+			task.wait(0.15)
+			if state ~= myState or not s.running then
+				break
+			end
+			local ch = player.Character
+			local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+			if ch and hrp and hrp:IsA("BasePart") then
+				local pos = hrp.Position
+				if pos.Y < 3.3 or math.abs(pos.X) > 14 or pos.Z > 24 or pos.Z < -48 then
+					local startPad = workspace:FindFirstChild("StartPad", true)
+					if startPad and startPad:IsA("BasePart") then
+						ch:PivotTo(startPad.CFrame * CFrame.new(0, 4, 0))
+						hrp.AssemblyLinearVelocity = Vector3.zero
+						hrp.AssemblyAngularVelocity = Vector3.zero
+						PlayerRespawned:FireClient(player, "fall")
+						task.wait(0.5)
+					end
+				end
 			end
 		end
 	end)
@@ -431,6 +458,7 @@ local StartRound = remotes:WaitForChild("StartRound")
 local CrumbCollected = remotes:WaitForChild("CrumbCollected")
 local Tick = remotes:WaitForChild("Tick")
 local RoundFinished = remotes:WaitForChild("RoundFinished")
+local PlayerRespawned = remotes:WaitForChild("PlayerRespawned")
 
 -- ── Paleta RECREO ──────────────────────────────────────────
 local CREAM = Color3.fromRGB(246, 227, 197)
@@ -598,8 +626,8 @@ for _, c in ipairs(chipData) do
 	label(chip, c.text, UDim2.new(0, 3, 0, 0), UDim2.new(1, -6, 1, 0), FONT_UI, 11, WHITE, false, false)
 end
 
-local startBtn = button(startCard, "JUGAR", ORANGE, -86)
-local startHint = label(startCard, "Consejo: mirá el piso. Las casillas naranjas son puntos seguros.", UDim2.new(0, 30, 1, -74), UDim2.new(1, -60, 0, 18), FONT_BODY, 12, INK_SOFT, false, false)
+local startBtn = button(startCard, "JUGAR", ORANGE, -60)
+local startHint = label(startCard, "Consejo: seguí las casillas de colores, saltá los huecos y juntá las miguitas.", UDim2.new(0, 30, 1, -46), UDim2.new(1, -60, 0, 18), FONT_BODY, 12, INK_SOFT, false, false)
 
 -- ── Tarjeta de resultado ───────────────────────────────────
 local resultCard = new("Frame", {
@@ -622,6 +650,23 @@ local resultSub = label(resultCard, "", UDim2.new(0, 30, 0, 192), UDim2.new(1, -
 local resultStats = label(resultCard, "", UDim2.new(0, 30, 0, 238), UDim2.new(1, -60, 0, 34), FONT_UI, 18, INK, true, false)
 local againBtn = button(resultCard, "OTRA RONDA", ORANGE, -70)
 
+-- ── Toast (respawn / avisos) ───────────────────────────────
+local toast = new("TextLabel", {
+	Name = "Toast",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 78),
+	Size = UDim2.new(0, 340, 0, 38),
+	BackgroundColor3 = INK,
+	BorderSizePixel = 0,
+	Text = "",
+	Font = FONT_UI,
+	TextSize = 15,
+	TextColor3 = WHITE,
+	Visible = false,
+}, gui)
+round(toast, 19)
+local toastToken = 0
+
 -- ── Flujo de juego ─────────────────────────────────────────
 local ROUND_SECONDS = 60
 local playing = false
@@ -634,6 +679,7 @@ local function startGame()
 	startCard.Visible = false
 	resultCard.Visible = false
 	hud.Visible = true
+	toast.Visible = false
 	crumbsLabel.Text = "MIGUITAS 0/10"
 	timeLabel.Text = "TIEMPO " .. tostring(ROUND_SECONDS)
 	timePill.BackgroundColor3 = ORANGE
@@ -654,6 +700,18 @@ end)
 
 CrumbCollected.OnClientEvent:Connect(function(crumbs, total)
 	crumbsLabel.Text = string.format("MIGUITAS %d/%d", crumbs, total)
+end)
+
+PlayerRespawned.OnClientEvent:Connect(function(reason)
+	toastToken += 1
+	local token = toastToken
+	toast.Text = if reason == "fall" then "¡Ups! Volvemos al inicio." else "Volvemos al inicio."
+	toast.Visible = true
+	task.delay(1.8, function()
+		if toastToken == token then
+			toast.Visible = false
+		end
+	end)
 end)
 
 RoundFinished.OnClientEvent:Connect(function(data)
