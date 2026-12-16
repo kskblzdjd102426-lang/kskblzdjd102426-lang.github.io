@@ -64,6 +64,7 @@ local spawn = Instance.new("SpawnLocation")
 spawn.Name = "RecreoSpawn"
 spawn.Anchored = true
 spawn.Neutral = true
+spawn.Duration = 0
 spawn.Size = Vector3.new(8, 1, 8)
 spawn.Position = Vector3.new(0, 0.8, 12)
 spawn.Color = Color3.fromRGB(232, 80, 31)
@@ -656,7 +657,15 @@ CrumbCollected.OnClientEvent:Connect(function(crumbs, total)
 end)
 
 RoundFinished.OnClientEvent:Connect(function(data)
-	if not data or data.denied then
+	if not data then
+		return
+	end
+	if data.denied then
+		-- otra persona está jugando la demo en este servidor: volver a la tarjeta de inicio
+		playing = false
+		hud.Visible = false
+		resultCard.Visible = false
+		startCard.Visible = true
 		return
 	end
 	playing = false
