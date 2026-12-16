@@ -1,0 +1,693 @@
+<roblox version="4">
+  <Item class="Lighting" referent="0">
+    <Properties>
+      <string name="Name">Lighting</string>
+      <Color3 name="Ambient">
+        <R>0.36</R>
+        <G>0.31</G>
+        <B>0.24</B>
+      </Color3>
+      <float name="Brightness">2.2</float>
+      <float name="ClockTime">14.5</float>
+      <float name="EnvironmentDiffuseScale">0.25</float>
+      <float name="EnvironmentSpecularScale">0.35</float>
+      <bool name="GlobalShadows">true</bool>
+      <Color3 name="OutdoorAmbient">
+        <R>0.45</R>
+        <G>0.38</G>
+        <B>0.29</B>
+      </Color3>
+    </Properties>
+  </Item>
+  <Item class="ServerScriptService" referent="1">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Script" referent="2">
+      <Properties>
+        <string name="Name">RecreoServer</string>
+        <token name="RunContext">0</token>
+        <string name="Source"><![CDATA[-- RECREO · Rayuela Dulce — build completo para Rojo (auto-genera greybox si no existe)
+-- El greybox se crea en el servidor al iniciar si Workspace.RecreoGreybox no existe.
+do
+	local CollectionService = game:GetService("CollectionService")
+	local Workspace = game:GetService("Workspace")
+	if not Workspace:FindFirstChild("RecreoGreybox") then
+local folder = Instance.new("Folder")
+folder.Name = "RecreoGreybox"
+folder.Parent = Workspace
+
+local function makePart(name, size, position, color, material, shape)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.Size = size
+	p.Position = position
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	if shape then
+		p.Shape = shape
+	end
+	p.Parent = folder
+	return p
+end
+
+-- Suelo de seguridad (para no caer al vacío en la demo)
+local safety = makePart("SafetyFloor", Vector3.new(90, 1, 90), Vector3.new(0, -0.6, -12), Color3.fromRGB(246, 227, 197), Enum.Material.SmoothPlastic)
+safety.CanTouch = false
+
+-- Salida
+local startPad = makePart("StartPad", Vector3.new(9, 1, 9), Vector3.new(0, 0.2, 12), Color3.fromRGB(246, 227, 197), Enum.Material.SmoothPlastic)
+local spawn = Instance.new("SpawnLocation")
+spawn.Name = "RecreoSpawn"
+spawn.Anchored = true
+spawn.Neutral = true
+spawn.Size = Vector3.new(8, 1, 8)
+spawn.Position = Vector3.new(0, 0.8, 12)
+spawn.Color = Color3.fromRGB(232, 80, 31)
+spawn.Material = Enum.Material.SmoothPlastic
+spawn.TopSurface = Enum.SurfaceType.Smooth
+spawn.BottomSurface = Enum.SurfaceType.Smooth
+spawn.Parent = folder
+
+-- 9 casillas de rayuela en zig-zag
+local tileColors = {
+	Color3.fromRGB(232, 80, 31), -- naranja
+	Color3.fromRGB(242, 164, 60), -- amarillo
+	Color3.fromRGB(95, 188, 206), -- celeste
+	Color3.fromRGB(232, 80, 31),
+	Color3.fromRGB(242, 164, 60),
+	Color3.fromRGB(95, 188, 206),
+	Color3.fromRGB(232, 80, 31),
+	Color3.fromRGB(242, 164, 60),
+	Color3.fromRGB(95, 188, 206),
+}
+local tiles = {}
+for i = 1, 9 do
+	local x = (i % 2 == 1) and -2 or 2
+	local z = 12 - i * 5
+	local tile = makePart(string.format("RayuelaTile_%02d", i), Vector3.new(7, 1, 4), Vector3.new(x, 0.2, z), tileColors[i], Enum.Material.SmoothPlastic)
+	tiles[i] = tile
+end
+
+-- 10 miguitas (tag "Crumb")
+local crumbPositions = {
+	{-2, 1.6, 5}, {2, 1.6, 0}, {-2, 1.6, -5}, {2, 1.6, -10}, {-2, 1.6, -15},
+	{2, 1.6, -20}, {-2, 1.6, -25}, {2, 1.6, -30}, {-2, 1.6, -35}, {0, 1.6, 12},
+}
+for i, pos in ipairs(crumbPositions) do
+	local crumb = makePart(string.format("Crumb_%02d", i), Vector3.new(1, 1, 1), Vector3.new(pos[1], pos[2], pos[3]), Color3.fromRGB(242, 164, 60), Enum.Material.Neon, Enum.PartType.Ball)
+	crumb.CanCollide = false
+	crumb.CanTouch = true
+	crumb.Shape = Enum.PartType.Ball
+	-- brillo suave para que se lean desde lejos
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 190, 90)
+	light.Range = 6
+	light.Brightness = 1.4
+	light.Parent = crumb
+	CollectionService:AddTag(crumb, "Crumb")
+end
+
+-- Meta (tag "Finish")
+local finish = makePart("Finish", Vector3.new(9, 1.2, 6), Vector3.new(0, 1.0, -41), Color3.fromRGB(232, 80, 31), Enum.Material.Neon)
+finish.CanTouch = true
+finish.CanCollide = true
+CollectionService:AddTag(finish, "Finish")
+
+-- Cartel simple de meta
+local sign = makePart("FinishSign", Vector3.new(9, 2, 0.6), Vector3.new(0, 4, -44), Color3.fromRGB(43, 20, 10), Enum.Material.SmoothPlastic)
+local gui = Instance.new("SurfaceGui")
+gui.Face = Enum.NormalId.Front
+gui.CanvasSize = Vector2.new(900, 200)
+gui.Parent = sign
+local label = Instance.new("TextLabel")
+label.Size = UDim2.new(1, 0, 1, 0)
+label.BackgroundTransparency = 1
+label.Text = "META"
+label.Font = Enum.Font.FredokaOne
+label.TextScaled = true
+label.TextColor3 = Color3.fromRGB(246, 227, 197)
+label.Parent = gui
+
+print("[RECREO] Greybox creado automáticamente: StartPad + 9 casillas + 10 miguitas + Finish.")
+	end
+end
+
+--!strict
+-- RECREO · Rayuela Dulce — servidor (Roblox / Luau)
+-- Colocar en: ServerScriptService > RecreoServer (Script)
+-- Requisitos de escena: ver SETUP.md (tags "Crumb" y "Finish", Remotes se crean solos)
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CollectionService = game:GetService("CollectionService")
+
+local ROUND_TIME = 60
+local MAX_CRUMBS_PER_SECOND = 5
+
+-- ── Remotes ────────────────────────────────────────────────
+local Remotes = ReplicatedStorage:FindFirstChild("Remotes")
+if not Remotes then
+	Remotes = Instance.new("Folder")
+	Remotes.Name = "Remotes"
+	Remotes.Parent = ReplicatedStorage
+end
+
+local function ensureRemote(name: string): RemoteEvent
+	local r = Remotes:FindFirstChild(name)
+	if not r then
+		r = Instance.new("RemoteEvent")
+		r.Name = name
+		r.Parent = Remotes
+	end
+	return r :: RemoteEvent
+end
+
+local StartRound = ensureRemote("StartRound")
+local CrumbCollected = ensureRemote("CrumbCollected")
+local Tick = ensureRemote("Tick")
+local RoundFinished = ensureRemote("RoundFinished")
+
+-- ── Estado de la ronda (demo de un jugador por servidor) ───
+type RoundState = {
+	player: Player,
+	crumbs: number,
+	total: number,
+	timeLeft: number,
+	startedAt: number,
+	running: boolean,
+}
+
+local activePlayer: Player? = nil
+local state: RoundState? = nil
+local cooldown: { [Player]: number } = {}
+
+local function playerFromHit(hit: BasePart): Player?
+	local model = hit:FindFirstAncestorOfClass("Model")
+	if not model then
+		return nil
+	end
+	return Players:GetPlayerFromCharacter(model)
+end
+
+local function restoreCrumbs()
+	for _, obj in ipairs(CollectionService:GetTagged("Crumb")) do
+		if obj:IsA("BasePart") then
+			obj:SetAttribute("Taken", false)
+			obj.Transparency = obj:GetAttribute("OriginalTransparency") or 0
+			obj.CanTouch = true
+			obj.CanCollide = false
+		end
+	end
+end
+
+local function countCrumbs(): number
+	local n = 0
+	for _, obj in ipairs(CollectionService:GetTagged("Crumb")) do
+		if obj:IsA("BasePart") then
+			n += 1
+		end
+	end
+	return n
+end
+
+local function finishRound(won: boolean)
+	local s = state
+	if not s or not s.running then
+		return
+	end
+	s.running = false
+	local used = math.clamp(ROUND_TIME - math.max(s.timeLeft, 0), 0, ROUND_TIME)
+	local total = math.max(s.total, 1)
+	local ratio = s.crumbs / total
+	local stars = 1
+	if ratio >= 1 then
+		stars = 3
+	elseif ratio >= 0.6 then
+		stars = 2
+	end
+	if not won then
+		stars = math.min(stars, 2)
+	end
+	RoundFinished:FireClient(s.player, {
+		won = won,
+		crumbs = s.crumbs,
+		total = s.total,
+		timeUsed = used,
+		timeLeft = math.max(s.timeLeft, 0),
+		stars = stars,
+	})
+	print(string.format("[RECREO] ronda terminada para %s · won=%s · crumbs=%d/%d · used=%ds", s.player.Name, tostring(won), s.crumbs, s.total, used))
+end
+
+local function startRound(player: Player)
+	local s = state
+	if s and s.running then
+		if s.player ~= player then
+			RoundFinished:FireClient(player, { denied = true, reason = "Busy" })
+		end
+		return
+	end
+	local total = countCrumbs()
+	if total == 0 then
+		warn("[RECREO] No hay partes con tag 'Crumb'. Ver SETUP.md")
+	end
+	restoreCrumbs()
+	activePlayer = player
+	s = {
+		player = player,
+		crumbs = 0,
+		total = total,
+		timeLeft = ROUND_TIME,
+		startedAt = os.clock(),
+		running = true,
+	}
+	state = s
+
+	-- teletransportar al jugador al inicio de la rayuela
+	local char = player.Character
+	if char and char:FindFirstChild("HumanoidRootPart") then
+		local startPad = workspace:FindFirstChild("StartPad", true)
+		if startPad and startPad:IsA("BasePart") then
+			char:PivotTo(startPad.CFrame * CFrame.new(0, 4, 0))
+		end
+	else
+		player.CharacterAdded:Wait()
+	end
+
+	Tick:FireClient(player, ROUND_TIME, 0, total)
+	CrumbCollected:FireClient(player, 0, total)
+
+	task.spawn(function()
+		local myState = s
+		while state == myState and s.running do
+			task.wait(1)
+			if state ~= myState or not s.running then
+				break
+			end
+			s.timeLeft -= 1
+			Tick:FireClient(player, math.max(s.timeLeft, 0), s.crumbs, s.total)
+			if s.timeLeft <= 0 then
+				finishRound(false)
+				break
+			end
+		end
+	end)
+end
+
+-- ── Eventos remotos ───────────────────────────────────────
+StartRound.OnServerEvent:Connect(function(player)
+	startRound(player)
+end)
+
+-- ── Miguitas ───────────────────────────────────────────────
+local function onCrumbTouched(crumb: BasePart, hit: BasePart)
+	local s = state
+	if not s or not s.running then
+		return
+	end
+	local player = playerFromHit(hit)
+	if not player or player ~= s.player then
+		return
+	end
+	if crumb:GetAttribute("Taken") == true then
+		return
+	end
+	local now = os.clock()
+	local last = cooldown[player] or 0
+	if now - last < 1 / MAX_CRUMBS_PER_SECOND then
+		return
+	end
+	cooldown[player] = now
+
+	crumb:SetAttribute("Taken", true)
+	crumb.CanTouch = false
+	crumb.CanCollide = false
+	crumb.Transparency = 1
+	s.crumbs += 1
+	CrumbCollected:FireClient(player, s.crumbs, s.total)
+end
+
+local function setupCrumb(obj: Instance)
+	if not obj:IsA("BasePart") then
+		return
+	end
+	if obj:GetAttribute("RecreoWired") == true then
+		return
+	end
+	obj:SetAttribute("RecreoWired", true)
+	if obj:GetAttribute("OriginalTransparency") == nil then
+		obj:SetAttribute("OriginalTransparency", obj.Transparency)
+	end
+	obj.CanCollide = false
+	obj.Anchored = true
+	obj.Touched:Connect(function(hit)
+		onCrumbTouched(obj, hit)
+	end)
+end
+
+-- ── Meta ──────────────────────────────────────────────────
+local function onFinishTouched(hit: BasePart)
+	local s = state
+	if not s or not s.running then
+		return
+	end
+	local player = playerFromHit(hit)
+	if player and player == s.player then
+		finishRound(true)
+	end
+end
+
+local function setupFinish(obj: Instance)
+	if not obj:IsA("BasePart") then
+		return
+	end
+	if obj:GetAttribute("RecreoWired") == true then
+		return
+	end
+	obj:SetAttribute("RecreoWired", true)
+	obj.Anchored = true
+	obj.CanTouch = true
+	obj.Touched:Connect(onFinishTouched)
+end
+
+for _, obj in ipairs(CollectionService:GetTagged("Crumb")) do
+	setupCrumb(obj)
+end
+CollectionService:GetInstanceAddedSignal("Crumb"):Connect(setupCrumb)
+
+for _, obj in ipairs(CollectionService:GetTagged("Finish")) do
+	setupFinish(obj)
+end
+CollectionService:GetInstanceAddedSignal("Finish"):Connect(setupFinish)
+
+-- ── Limpieza de jugadores ─────────────────────────────────
+Players.PlayerRemoving:Connect(function(player)
+	if activePlayer == player then
+		if state then
+			state.running = false
+		end
+		activePlayer = nil
+		state = nil
+	end
+	cooldown[player] = nil
+end)
+
+print("[RECREO] Servidor listo · miguitas=" .. tostring(countCrumbs()))
+]]></string>
+      </Properties>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="3">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+      <float name="CameraMaxZoomDistance">40</float>
+      <float name="CameraMinZoomDistance">6</float>
+      <float name="CharacterJumpPower">50</float>
+      <bool name="CharacterUseJumpPower">true</bool>
+      <float name="CharacterWalkSpeed">16</float>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="4">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="LocalScript" referent="5">
+        <Properties>
+          <string name="Name">RecreoClient</string>
+          <string name="Source"><![CDATA[-- RECREO · Rayuela Dulce — cliente (Roblox / Luau)
+-- Colocar en: StarterPlayer > StarterPlayerScripts > RecreoClient (LocalScript)
+-- Crea toda la UI por código: HUD, tarjeta de inicio y tarjeta de resultado.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local player = Players.LocalPlayer
+local remotes = ReplicatedStorage:WaitForChild("Remotes")
+local StartRound = remotes:WaitForChild("StartRound")
+local CrumbCollected = remotes:WaitForChild("CrumbCollected")
+local Tick = remotes:WaitForChild("Tick")
+local RoundFinished = remotes:WaitForChild("RoundFinished")
+
+-- ── Paleta RECREO ──────────────────────────────────────────
+local CREAM = Color3.fromRGB(246, 227, 197)
+local CREAM_LIGHT = Color3.fromRGB(255, 247, 234)
+local INK = Color3.fromRGB(43, 20, 10)
+local INK_SOFT = Color3.fromRGB(92, 58, 38)
+local ORANGE = Color3.fromRGB(232, 80, 31)
+local ORANGE_DARK = Color3.fromRGB(190, 52, 15)
+local YELLOW = Color3.fromRGB(242, 164, 60)
+local YELLOW_LIGHT = Color3.fromRGB(255, 214, 128)
+local BLUE = Color3.fromRGB(95, 188, 206)
+local WHITE = Color3.fromRGB(255, 250, 240)
+
+local FONT_TITLE = Enum.Font.FredokaOne
+local FONT_UI = Enum.Font.GothamBold
+local FONT_BODY = Enum.Font.Gotham
+
+-- ── Helpers ────────────────────────────────────────────────
+local function new(className, props, parent)
+	local inst = Instance.new(className)
+	for k, v in pairs(props) do
+		inst[k] = v
+	end
+	if parent then
+		inst.Parent = parent
+	end
+	return inst
+end
+
+local function round(parent, radius)
+	return new("UICorner", { CornerRadius = UDim.new(0, radius) }, parent)
+end
+
+local function stroke(parent, color, thickness)
+	return new("UIStroke", { Color = color, Thickness = thickness, LineJoinMode = Enum.LineJoinMode.Round }, parent)
+end
+
+local function label(parent, text, pos, size, font, textSize, color, scaled, wrapped)
+	local l = new("TextLabel", {
+		Text = text,
+		Position = pos,
+		Size = size,
+		BackgroundTransparency = 1,
+		Font = font,
+		TextSize = textSize,
+		TextColor3 = color,
+		TextScaled = scaled or false,
+		TextWrapped = wrapped or false,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextYAlignment = Enum.TextYAlignment.Center,
+		RichText = false,
+	}, parent)
+	return l
+end
+
+local function button(parent, text, bg, yPos)
+	local b = new("TextButton", {
+		Text = text,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, yPos),
+		Size = UDim2.new(0, 250, 0, 64),
+		BackgroundColor3 = bg,
+		AutoButtonColor = true,
+		BorderSizePixel = 0,
+		Font = FONT_TITLE,
+		TextSize = 28,
+		TextColor3 = WHITE,
+		TextScaled = true,
+	}, parent)
+	round(b, 32)
+	stroke(b, INK, 3)
+	new("UIPadding", {
+		PaddingTop = UDim.new(0, 10),
+		PaddingBottom = UDim.new(0, 10),
+		PaddingLeft = UDim.new(0, 24),
+		PaddingRight = UDim.new(0, 24),
+	}, b)
+	return b
+end
+
+
+-- ── ScreenGui ──────────────────────────────────────────────
+local gui = new("ScreenGui", {
+	Name = "RecreoUI",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = false,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	DisplayOrder = 10,
+}, player:WaitForChild("PlayerGui"))
+
+-- ── HUD ────────────────────────────────────────────────────
+local hud = new("Frame", {
+	Name = "HUD",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 14),
+	Size = UDim2.new(1, -32, 0, 52),
+	BackgroundTransparency = 1,
+	Visible = false,
+}, gui)
+new("UISizeConstraint", { MinSize = Vector2.new(280, 48), MaxSize = Vector2.new(440, 56) }, hud)
+
+local crumbsPill = new("Frame", {
+	Name = "CrumbsPill",
+	Position = UDim2.new(0, 0, 0, 0),
+	Size = UDim2.new(0.57, -4, 1, 0),
+	BackgroundColor3 = CREAM_LIGHT,
+	BorderSizePixel = 0,
+}, hud)
+round(crumbsPill, 28)
+stroke(crumbsPill, INK, 3)
+local crumbsLabel = label(crumbsPill, "MIGUITAS 0/10", UDim2.new(0, 8, 0, 0), UDim2.new(1, -16, 1, 0), FONT_UI, 18, INK, true, false)
+
+local timePill = new("Frame", {
+	Name = "TimePill",
+	Position = UDim2.new(0.57, 4, 0, 0),
+	Size = UDim2.new(0.43, -4, 1, 0),
+	BackgroundColor3 = ORANGE,
+	BorderSizePixel = 0,
+}, hud)
+round(timePill, 28)
+stroke(timePill, INK, 3)
+local timeLabel = label(timePill, "TIEMPO 60", UDim2.new(0, 8, 0, 0), UDim2.new(1, -16, 1, 0), FONT_UI, 18, WHITE, true, false)
+
+-- ── Tarjeta de inicio ──────────────────────────────────────
+local startCard = new("Frame", {
+	Name = "StartCard",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.new(0.5, 0, 0.5, 0),
+	Size = UDim2.new(1, -44, 0, 430),
+	BackgroundColor3 = CREAM,
+	BorderSizePixel = 0,
+	Visible = true,
+}, gui)
+round(startCard, 28)
+stroke(startCard, INK, 4)
+new("UISizeConstraint", { MinSize = Vector2.new(286, 430), MaxSize = Vector2.new(520, 430) }, startCard)
+
+label(startCard, "PROYECTO DE ESTUDIANTE  ·  QUANZE BAO", UDim2.new(0, 20, 0, 22), UDim2.new(1, -40, 0, 18), FONT_UI, 12, INK_SOFT, false, false)
+local startTitle = label(startCard, "RECREO", UDim2.new(0, 20, 0, 42), UDim2.new(1, -40, 0, 86), FONT_TITLE, 76, ORANGE, true, false)
+startTitle.TextXAlignment = Enum.TextXAlignment.Center
+label(startCard, "Rayuela Dulce", UDim2.new(0, 20, 0, 126), UDim2.new(1, -40, 0, 40), FONT_TITLE, 30, INK, true, false)
+label(startCard, "Saltá por las casillas, juntá las miguitas y llegá a la meta antes de que se acabe el tiempo.", UDim2.new(0, 34, 0, 174), UDim2.new(1, -68, 0, 66), FONT_BODY, 18, INK_SOFT, false, true)
+
+-- chips de reglas
+local chipRow = new("Frame", {
+	Name = "Rules",
+	Position = UDim2.new(0, 26, 0, 250),
+	Size = UDim2.new(1, -52, 0, 34),
+	BackgroundTransparency = 1,
+}, startCard)
+local chipData = {
+	{ text = "60 SEGUNDOS", color = ORANGE, x = 0, w = 0.36 },
+	{ text = "JUNTÁ MIGUITAS", color = YELLOW, x = 0.37, w = 0.38 },
+	{ text = "LLEGÁ A LA META", color = BLUE, x = 0.76, w = 0.24 },
+}
+for _, c in ipairs(chipData) do
+	local chip = new("Frame", {
+		Position = UDim2.new(c.x, 0, 0, 0),
+		Size = UDim2.new(c.w, -4, 1, 0),
+		BackgroundColor3 = c.color,
+		BorderSizePixel = 0,
+	}, chipRow)
+	round(chip, 17)
+	stroke(chip, INK, 2)
+	label(chip, c.text, UDim2.new(0, 3, 0, 0), UDim2.new(1, -6, 1, 0), FONT_UI, 11, WHITE, false, false)
+end
+
+local startBtn = button(startCard, "JUGAR", ORANGE, -86)
+local startHint = label(startCard, "Consejo: mirá el piso. Las casillas naranjas son puntos seguros.", UDim2.new(0, 30, 1, -74), UDim2.new(1, -60, 0, 18), FONT_BODY, 12, INK_SOFT, false, false)
+
+-- ── Tarjeta de resultado ───────────────────────────────────
+local resultCard = new("Frame", {
+	Name = "ResultCard",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.new(0.5, 0, 0.5, 0),
+	Size = UDim2.new(1, -44, 0, 430),
+	BackgroundColor3 = CREAM,
+	BorderSizePixel = 0,
+	Visible = false,
+}, gui)
+round(resultCard, 28)
+stroke(resultCard, INK, 4)
+new("UISizeConstraint", { MinSize = Vector2.new(286, 430), MaxSize = Vector2.new(520, 430) }, resultCard)
+
+local resultKicker = label(resultCard, "RONDA TERMINADA", UDim2.new(0, 20, 0, 26), UDim2.new(1, -40, 0, 18), FONT_UI, 12, INK_SOFT, false, false)
+local resultTitle = label(resultCard, "¡META!", UDim2.new(0, 20, 0, 48), UDim2.new(1, -40, 0, 86), FONT_TITLE, 74, ORANGE, true, false)
+local resultStars = label(resultCard, "★★★", UDim2.new(0, 20, 0, 134), UDim2.new(1, -40, 0, 54), FONT_TITLE, 52, YELLOW, false, false)
+local resultSub = label(resultCard, "", UDim2.new(0, 30, 0, 192), UDim2.new(1, -60, 0, 28), FONT_BODY, 18, INK_SOFT, false, false)
+local resultStats = label(resultCard, "", UDim2.new(0, 30, 0, 238), UDim2.new(1, -60, 0, 34), FONT_UI, 18, INK, true, false)
+local againBtn = button(resultCard, "OTRA RONDA", ORANGE, -70)
+
+-- ── Flujo de juego ─────────────────────────────────────────
+local ROUND_SECONDS = 60
+local playing = false
+
+local function startGame()
+	if playing then
+		return
+	end
+	playing = true
+	startCard.Visible = false
+	resultCard.Visible = false
+	hud.Visible = true
+	crumbsLabel.Text = "MIGUITAS 0/10"
+	timeLabel.Text = "TIEMPO " .. tostring(ROUND_SECONDS)
+	timePill.BackgroundColor3 = ORANGE
+	StartRound:FireServer()
+end
+
+startBtn.MouseButton1Click:Connect(startGame)
+againBtn.MouseButton1Click:Connect(startGame)
+
+Tick.OnClientEvent:Connect(function(timeLeft, _crumbs, _total)
+	timeLabel.Text = "TIEMPO " .. tostring(math.max(0, timeLeft))
+	if timeLeft <= 10 then
+		timePill.BackgroundColor3 = ORANGE_DARK
+	else
+		timePill.BackgroundColor3 = ORANGE
+	end
+end)
+
+CrumbCollected.OnClientEvent:Connect(function(crumbs, total)
+	crumbsLabel.Text = string.format("MIGUITAS %d/%d", crumbs, total)
+end)
+
+RoundFinished.OnClientEvent:Connect(function(data)
+	if not data or data.denied then
+		return
+	end
+	playing = false
+	hud.Visible = false
+	resultCard.Visible = true
+	if data.won then
+		resultTitle.Text = "¡META!"
+		resultTitle.TextColor3 = ORANGE
+		resultSub.Text = "Llegaste a la rayuela. ¡Bien ahí!"
+	else
+		resultTitle.Text = "¡TIEMPO!"
+		resultTitle.TextColor3 = INK
+		resultSub.Text = "Se acabaron los 60 segundos."
+	end
+	local stars = math.clamp(data.stars or 1, 1, 3)
+	resultStars.Text = string.rep("★", stars) .. string.rep("☆", 3 - stars)
+	resultStats.Text = string.format("MIGUITAS %d/%d   ·   TIEMPO %d S", data.crumbs or 0, data.total or 0, data.timeUsed or 0)
+end)
+
+print("[RECREO] Cliente listo · " .. player.Name)
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Workspace" referent="6">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <bool name="FilteringEnabled">true</bool>
+      <float name="Gravity">196.2</float>
+      <bool name="NeedsPivotMigration">false</bool>
+    </Properties>
+  </Item>
+</roblox>
