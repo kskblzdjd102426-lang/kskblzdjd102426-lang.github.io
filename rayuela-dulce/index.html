@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Rayuela Dulce — demo web de RECREO</title>
+<meta name="description" content="Demo web jugable del loop de Rayuela Dulce, el minijuego de RECREO: una marca ficticia de alfajores convertida en mundo Roblox." />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<style>
+  @font-face { font-family: 'Bricolage'; src: url('/assets/fonts/bricolage.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
+  @font-face { font-family: 'Instrument Sans'; src: url('/assets/fonts/instrument-sans.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+  :root { --cream:#F6E3C5; --cream2:#FBF0DD; --ink:#2B140A; --orange:#E8501F; --orange-d:#BE340F; --yellow:#F2A43C; --blue:#5FBCCE; --white:#FFF9EF; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--cream); color: var(--ink); font-family: 'Instrument Sans', 'Helvetica Neue', Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 16px 18px 34px; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 12px; }
+  .brand { display: flex; align-items: baseline; gap: 10px; text-decoration: none; color: var(--ink); }
+  .brand b { font-family: 'Bricolage', sans-serif; font-weight: 800; font-size: 26px; letter-spacing: -.055em; text-transform: lowercase; color: var(--orange); line-height: 1; }
+  .brand span { font-family: 'Bricolage', sans-serif; font-weight: 600; font-size: 16px; letter-spacing: -.02em; }
+  .back { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink); text-decoration: none; border-bottom: 1.5px solid var(--ink); padding-bottom: 2px; white-space: nowrap; }
+  .back:hover { color: var(--orange); border-color: var(--orange); }
+  .stage { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 22px; overflow: hidden; border: 4px solid var(--ink); box-shadow: 8px 8px 0 rgba(43,20,10,.16); background: var(--cream2); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: manipulation; }
+  .hud { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; width: min(92%, 430px); pointer-events: none; z-index: 4; }
+  .pill { flex: 1; text-align: center; padding: 9px 10px; border-radius: 999px; border: 3px solid var(--ink); font-family: 'Bricolage', sans-serif; font-weight: 800; font-size: clamp(12px, 2.2vw, 18px); letter-spacing: -.01em; line-height: 1; background: var(--white); white-space: nowrap; }
+  .pill.time { background: var(--orange); color: var(--white); }
+  .pill.time.urgent { background: var(--orange-d); animation: pulse .55s ease-in-out infinite alternate; }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.045); } }
+  .hud.hidden { display: none; }
+  .overlay { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(246,227,197,.46); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+  .overlay.hidden { display: none; }
+  .card { width: min(100%, 480px); background: var(--cream); border: 4px solid var(--ink); border-radius: 26px; padding: clamp(16px, 3vw, 28px) clamp(16px, 3vw, 30px) clamp(18px, 3vw, 26px); text-align: center; box-shadow: 8px 8px 0 rgba(43,20,10,.18); }
+  .kicker { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; font-size: 9.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #6B4531; }
+  .card h1 { font-family: 'Bricolage', sans-serif; font-weight: 800; font-size: clamp(48px, 9.4vw, 82px); line-height: .8; letter-spacing: -.06em; color: var(--orange); margin: 6px 0 0; text-transform: uppercase; }
+  .card h2 { font-family: 'Bricolage', sans-serif; font-weight: 700; font-size: clamp(20px, 3.2vw, 30px); letter-spacing: -.035em; margin: 8px 0 0; }
+  .card p { font-size: clamp(12.5px, 1.7vw, 15px); line-height: 1.42; color: #4A2B1B; margin: 10px auto 0; max-width: 38ch; }
+  .rules { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .rule { font-family: 'Bricolage', sans-serif; font-weight: 800; font-size: clamp(9px, 1.25vw, 11px); letter-spacing: .03em; padding: 6px 10px; border-radius: 999px; border: 2px solid var(--ink); color: var(--white); }
+  .btn { appearance: none; border: 3px solid var(--ink); background: var(--orange); color: var(--white); font-family: 'Bricolage', sans-serif; font-weight: 800; font-size: clamp(20px, 3vw, 27px); letter-spacing: -.01em; padding: 12px 38px; border-radius: 999px; cursor: pointer; margin-top: 16px; box-shadow: 0 5px 0 var(--ink); transition: transform .12s ease, box-shadow .12s ease; touch-action: manipulation; }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 7px 0 var(--ink); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+  .btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+  .tiny { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; font-size: 9px; letter-spacing: .07em; text-transform: uppercase; color: #6B4531; margin-top: 10px; }
+  .stars { font-size: clamp(36px, 6vw, 52px); line-height: 1; color: var(--orange); letter-spacing: .05em; margin-top: 6px; }
+  .stats { font-family: 'Bricolage', sans-serif; font-weight: 700; font-size: clamp(14px, 2.1vw, 19px); margin-top: 8px; }
+  .result-sub { margin-top: 4px !important; }
+  .below { display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-top: 14px; font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase; color: #6B4531; line-height: 1.6; }
+  .below a { color: var(--ink); text-decoration: none; border-bottom: 1px solid rgba(43,20,10,.35); }
+  .below a:hover { color: var(--orange); border-color: var(--orange); }
+  .keys { display: inline-flex; gap: 4px; align-items: center; }
+  kbd { font-family: inherit; border: 1px solid rgba(43,20,10,.35); border-radius: 5px; padding: 1px 5px; background: rgba(255,249,239,.6); }
+  @media (max-width: 640px) {
+    .wrap { padding: 10px 12px 26px; }
+    .stage { aspect-ratio: auto; height: min(74vh, 470px); }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    .brand b { font-size: 22px; }
+    .brand span { font-size: 14px; }
+    .back { font-size: 9px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <a class="brand" href="/work/recreo" aria-label="RECREO — volver al caso"><b>RECREO</b><span>Rayuela Dulce · demo web</span></a>
+    <a class="back" href="/work/recreo">← volver al caso</a>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="game" width="960" height="540" role="img" aria-label="Rayuela Dulce: Miga, una galleta saltarina, corre por casillas de colores juntando miguitas hasta la meta"></canvas>
+    <div class="hud hidden" id="hud" aria-live="polite">
+      <div class="pill" id="crumbsPill">MIGUITAS 0/10</div>
+      <div class="pill time" id="timePill">TIEMPO 60</div>
+    </div>
+
+    <div class="overlay" id="startOverlay">
+      <div class="card">
+        <div class="kicker">Proyecto de estudiante · Quanze Bao</div>
+        <h1>RECREO</h1>
+        <h2>Rayuela Dulce</h2>
+        <p>Miga corre sola por las casillas. Saltá para juntar miguitas, esquivá el dulce de leche y llegá a la meta antes de que se acabe el tiempo.</p>
+        <div class="rules">
+          <span class="rule" style="background:#E8501F">60 SEGUNDOS</span>
+          <span class="rule" style="background:#F2A43C">10 MIGUITAS</span>
+          <span class="rule" style="background:#5FBCCE">1 META</span>
+        </div>
+        <button class="btn" id="startBtn" type="button">JUGAR</button>
+        <div class="tiny">Demo web del loop · el build de Roblox está en <a href="/work/recreo" style="color:inherit">el caso</a> · tocá o espacio para saltar</div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="resultOverlay">
+      <div class="card">
+        <div class="kicker" id="resultKicker">Ronda terminada</div>
+        <h1 id="resultTitle" style="font-size:clamp(44px,8vw,72px);color:#E8501F">¡META!</h1>
+        <div class="stars" id="resultStars" aria-label="estrellas">★★★</div>
+        <div class="stats" id="resultStats">MIGUITAS 0/10 · TIEMPO 0 S</div>
+        <p class="result-sub" id="resultSub">Llegaste a la rayuela. ¡Bien ahí!</p>
+        <button class="btn" id="againBtn" type="button">OTRA RONDA</button>
+        <div class="tiny">Sin instalar nada · demo web jugable</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="below">
+    <div><span class="keys"><kbd>Espacio</kbd> / <kbd>↑</kbd> / clic / tap</span> para saltar · Miga corre automáticamente</div>
+    <div><a href="/work/recreo">caso RECREO</a> · <a href="/">portafolio</a> · <a href="/portfolio.pdf">PDF</a></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = 960, H = 540, GROUND = 405, PLAYER_X = 190;
+  const GRAV = 1900, JUMP_V = -655, RUN_SPEED = 178, ROUND_TIME = 60;
+  const $ = (id) => document.getElementById(id);
+  const hud = $('hud'), crumbsPill = $('crumbsPill'), timePill = $('timePill');
+  const startOverlay = $('startOverlay'), resultOverlay = $('resultOverlay');
+  const startBtn = $('startBtn'), againBtn = $('againBtn');
+
+  const TILES = [
+    { x: 0, w: 330, c: '#E8501F', label: '1' },
+    { x: 370, w: 190, c: '#F2A43C', label: '2' },
+    { x: 600, w: 190, c: '#5FBCCE', label: '3' },
+    { x: 830, w: 190, c: '#E8501F', label: '4' },
+    { x: 1060, w: 190, c: '#F2A43C', label: '5' },
+    { x: 1290, w: 190, c: '#5FBCCE', label: '6' },
+    { x: 1520, w: 190, c: '#E8501F', label: '7' },
+    { x: 1750, w: 190, c: '#F2A43C', label: '8' },
+    { x: 1980, w: 220, c: '#5FBCCE', label: '9' },
+    { x: 2240, w: 420, c: '#F6E3C5', label: 'META', finish: true },
+  ];
+  const HAZARDS = [{ x: 870, w: 84 }, { x: 1334, w: 84 }];
+  const CRUMB_DEFS = [
+    ...TILES.slice(0, 9).map((t, i) => ({ x: t.x + t.w * 0.5, y: GROUND - (96 + (i % 3) * 20) })),
+    { x: 2350, y: GROUND - 100 },
+  ].map((c, i) => ({ ...c, id: i, got: false }));
+  const TOTAL_CRUMBS = CRUMB_DEFS.length;
+
+  let phase = 'idle'; // idle | playing | ended
+  let worldX = 40, py = GROUND, vy = 0, grounded = true, coyote = 0, lastSafeX = 40;
+  let timeLeft = ROUND_TIME, picked = 0, slowTimer = 0, elapsed = 0;
+  let crumbs = CRUMB_DEFS.map(c => ({ ...c, got: false }));
+  let floaters = [], sparkles = [], shake = 0, landSquash = 0, lastHud = '';
+
+  // ── audio (tiny WebAudio blips, no assets) ────────────────
+  let AC = null;
+  function audio() {
+    if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+    if (AC && AC.state === 'suspended') AC.resume().catch(() => {});
+    return AC;
+  }
+  function beep(freq, dur = 0.08, type = 'sine', vol = 0.05, delay = 0) {
+    const ac = audio(); if (!ac) return;
+    try {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.value = freq;
+      const t = ac.currentTime + delay;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t); o.stop(t + dur + 0.03);
+    } catch (e) { /* silent */ }
+  }
+
+  function tileAt(x) {
+    for (const t of TILES) if (x >= t.x && x <= t.x + t.w) return t;
+    return null;
+  }
+
+  function resetGame() {
+    phase = 'playing';
+    worldX = 40; py = GROUND; vy = 0; grounded = true; coyote = 0; lastSafeX = 40;
+    timeLeft = ROUND_TIME; picked = 0; slowTimer = 0; elapsed = 0;
+    crumbs = CRUMB_DEFS.map(c => ({ ...c, got: false }));
+    floaters = []; sparkles = []; shake = 0; landSquash = 0; lastHud = '';
+    startOverlay.classList.add('hidden');
+    resultOverlay.classList.add('hidden');
+    hud.classList.remove('hidden');
+    updateHud(true);
+  }
+
+  function startGame() {
+    audio();
+    startBtn.blur(); againBtn.blur();
+    resetGame();
+    beep(660, 0.09, 'triangle', 0.05);
+  }
+
+  function jump() {
+    if (phase !== 'playing') return;
+    if (grounded || coyote > 0) {
+      vy = JUMP_V; grounded = false; coyote = 0; landSquash = 0;
+      beep(520, 0.075, 'triangle', 0.045);
+    }
+  }
+
+  function addFloater(text, x, y, color) {
+    floaters.push({ text, x, y, color: color || '#2B140A', life: 0.9, max: 0.9 });
+  }
+  function burst(x, y, color) {
+    for (let i = 0; i < 7; i++) {
+      const a = Math.random() * Math.PI * 2, s = 60 + Math.random() * 150;
+      sparkles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, life: 0.55, max: 0.55, color: color || '#F2A43C', r: 2 + Math.random() * 3 });
+    }
+  }
+
+  function respawn() {
+    worldX = lastSafeX; py = GROUND; vy = 0; grounded = true; coyote = 0;
+    timeLeft = Math.max(0, timeLeft - 3);
+    shake = 0.25;
+    addFloater('¡De vuelta! −3 s', worldX, GROUND - 120, '#A6431C');
+    beep(150, 0.18, 'sawtooth', 0.045);
+  }
+
+  function endGame(won) {
+    if (phase !== 'playing') return;
+    phase = 'ended';
+    const used = Math.min(60, Math.max(0, Math.round(ROUND_TIME - timeLeft)));
+    let stars = 1;
+    if (picked >= TOTAL_CRUMBS) stars = 3; else if (picked / TOTAL_CRUMBS >= 0.6) stars = 2;
+    if (!won) stars = Math.min(stars, 2);
+    $('resultKicker').textContent = won ? 'Ronda terminada · ¡meta!' : 'Ronda terminada · tiempo';
+    $('resultTitle').textContent = won ? '¡META!' : '¡TIEMPO!';
+    $('resultTitle').style.color = won ? '#E8501F' : '#2B140A';
+    $('resultStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    $('resultStars').setAttribute('aria-label', stars + ' de 3 estrellas');
+    $('resultStats').textContent = 'MIGUITAS ' + picked + '/' + TOTAL_CRUMBS + '  ·  TIEMPO ' + used + ' S';
+    $('resultSub').textContent = won ? 'Llegaste a la rayuela. ¡Bien ahí!' : 'Se acabaron los 60 segundos. Probá de nuevo.';
+    hud.classList.add('hidden');
+    resultOverlay.classList.remove('hidden');
+    if (won) { beep(660, 0.13, 'triangle', 0.06); beep(880, 0.13, 'triangle', 0.06, 0.12); beep(1174, 0.24, 'triangle', 0.06, 0.24); }
+    else { beep(220, 0.22, 'sawtooth', 0.045); }
+    window.__recreo.lastResult = { won, picked, total: TOTAL_CRUMBS, used, stars };
+  }
+
+  function updateHud(force) {
+    const secs = Math.max(0, Math.ceil(timeLeft));
+    const key = picked + '|' + secs + '|' + (slowTimer > 0 ? 1 : 0);
+    if (!force && key === lastHud) return;
+    lastHud = key;
+    crumbsPill.textContent = 'MIGUITAS ' + picked + '/' + TOTAL_CRUMBS;
+    timePill.textContent = 'TIEMPO ' + secs;
+    timePill.classList.toggle('urgent', secs <= 10 && phase === 'playing');
+  }
+
+  function update(dt) {
+    elapsed += dt;
+    // ambient sparkle drift always
+    if (phase !== 'playing') {
+      for (let i = sparkles.length - 1; i >= 0; i--) { const s = sparkles[i]; s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 200 * dt; if (s.life <= 0) sparkles.splice(i, 1); }
+      for (let i = floaters.length - 1; i >= 0; i--) { const f = floaters[i]; f.life -= dt; f.y -= 26 * dt; if (f.life <= 0) floaters.splice(i, 1); }
+      return;
+    }
+    timeLeft -= dt;
+    if (timeLeft <= 0) { timeLeft = 0; updateHud(true); endGame(false); return; }
+    const speed = slowTimer > 0 ? 78 : RUN_SPEED;
+    if (slowTimer > 0) slowTimer = Math.max(0, slowTimer - dt);
+    worldX += speed * dt;
+
+    const tile = tileAt(worldX);
+    if (grounded) {
+      coyote = 0.09;
+      if (tile) { py = GROUND; lastSafeX = Math.min(Math.max(worldX, tile.x + 30), tile.x + tile.w - 30); }
+      else { grounded = false; vy = 0; }
+    } else {
+      coyote = Math.max(0, coyote - dt);
+      vy += GRAV * dt;
+      py += vy * dt;
+      if (vy >= 0 && py >= GROUND && tile) {
+        py = GROUND; vy = 0; grounded = true; landSquash = 0.14;
+        beep(240, 0.045, 'sine', 0.03);
+      }
+    }
+    if (py > GROUND + 200) respawn();
+
+    // hazards
+    if (grounded && slowTimer <= 0) {
+      for (const h of HAZARDS) {
+        if (worldX > h.x && worldX < h.x + h.w) {
+          slowTimer = 0.82; timeLeft = Math.max(0.05, timeLeft - 1); shake = 0.18;
+          addFloater('¡Dulce de leche!', worldX, GROUND - 105, '#7A3E12');
+          beep(180, 0.16, 'sawtooth', 0.04);
+          break;
+        }
+      }
+    }
+
+    // crumbs
+    for (const c of crumbs) {
+      if (c.got) continue;
+      const dx = worldX - c.x, dy = (py - 30) - c.y;
+      if (dx * dx + dy * dy < 52 * 52) {
+        c.got = true; picked++;
+        addFloater('+1', c.x, c.y - 18, '#E8501F');
+        burst(c.x, c.y, '#F2A43C');
+        beep(880 + picked * 28, 0.075, 'triangle', 0.05);
+      }
+    }
+
+    // finish
+    const finish = TILES[TILES.length - 1];
+    if (worldX >= finish.x + 100) { updateHud(true); endGame(true); return; }
+
+    // timers & particles
+    if (landSquash > 0) landSquash = Math.max(0, landSquash - dt);
+    if (shake > 0) shake = Math.max(0, shake - dt);
+    for (let i = sparkles.length - 1; i >= 0; i--) { const s = sparkles[i]; s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 260 * dt; if (s.life <= 0) sparkles.splice(i, 1); }
+    for (let i = floaters.length - 1; i >= 0; i--) { const f = floaters[i]; f.life -= dt; f.y -= 34 * dt; if (f.life <= 0) floaters.splice(i, 1); }
+    updateHud(false);
+  }
+
+  // ── drawing ───────────────────────────────────────────────
+  function rr(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  }
+
+  function drawBackground() {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#FBF1DF'); g.addColorStop(0.62, '#F6E3C5'); g.addColorStop(1, '#EED1A8');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // sun + halo
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 155, 60, .22)'; ctx.beginPath(); ctx.arc(786, 128, 126, 0, Math.PI * 2); ctx.fill();
+    const sg = ctx.createRadialGradient(760, 100, 10, 786, 128, 92);
+    sg.addColorStop(0, '#FFD98C'); sg.addColorStop(0.55, '#FFAE45'); sg.addColorStop(1, '#F07E2B');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(786, 128, 92, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    // distant hills / cookie dunes
+    ctx.fillStyle = 'rgba(232, 130, 60, .16)';
+    ctx.beginPath(); ctx.moveTo(-20, 470); ctx.quadraticCurveTo(150, 360, 360, 455); ctx.quadraticCurveTo(560, 380, 760, 470); ctx.quadraticCurveTo(880, 420, 990, 470); ctx.lineTo(990, 560); ctx.lineTo(-20, 560); ctx.closePath(); ctx.fill();
+    // floating sugar dots
+    for (let i = 0; i < 12; i++) {
+      const bx = (i * 163 + 70) % W, by = 60 + ((i * 97) % 250) + Math.sin(elapsed * 1.3 + i) * 8;
+      ctx.fillStyle = 'rgba(255, 249, 239, ' + (0.35 + (i % 3) * 0.15) + ')';
+      ctx.beginPath(); ctx.arc(bx, by, 2 + (i % 3), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function drawTiles(cam) {
+    for (const t of TILES) {
+      const x = t.x - cam;
+      if (x + t.w < -40 || x > W + 40) continue;
+      // shadow
+      ctx.fillStyle = 'rgba(80, 35, 12, .16)';
+      rr(x + 5, GROUND + 12, t.w, 40, 16); ctx.fill();
+      // slab
+      ctx.fillStyle = t.c;
+      rr(x, GROUND, t.w, 40, 16); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.18)'; rr(x + 8, GROUND + 3, t.w - 16, 8, 5); ctx.fill();
+      // label
+      ctx.fillStyle = t.finish ? '#2B140A' : 'rgba(255,249,239,.95)';
+      ctx.font = '800 ' + (t.finish ? 25 : 27) + 'px Bricolage, Arial, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(t.label, x + t.w / 2, GROUND + 21);
+    }
+    // finish arch
+    const f = TILES[TILES.length - 1], fx = f.x - cam;
+    if (fx < W + 60 && fx + f.w > -60) {
+      ctx.fillStyle = '#2B140A';
+      rr(fx + 34, GROUND - 136, 16, 136, 7); ctx.fill();
+      rr(fx + f.w - 50, GROUND - 136, 16, 136, 7); ctx.fill();
+      rr(fx + 14, GROUND - 162, f.w - 28, 38, 16); ctx.fill();
+      ctx.fillStyle = '#F6E3C5'; ctx.font = '800 24px Bricolage, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('META', fx + f.w / 2, GROUND - 142);
+    }
+  }
+
+  function drawHazards(cam) {
+    for (const h of HAZARDS) {
+      const x = h.x - cam;
+      if (x + h.w < -40 || x > W + 40) continue;
+      ctx.fillStyle = '#8A4B1E';
+      ctx.beginPath(); ctx.ellipse(x + h.w / 2, GROUND - 2, h.w / 2, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255, 214, 150, .5)';
+      ctx.beginPath(); ctx.ellipse(x + h.w / 2 - 12, GROUND - 5, h.w / 5, 3, -0.1, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function drawCrumbs(cam) {
+    for (const c of crumbs) {
+      if (c.got) continue;
+      const x = c.x - cam;
+      if (x < -50 || x > W + 50) continue;
+      const y = c.y + Math.sin(elapsed * 4 + c.id * 1.3) * 6;
+      const rg = ctx.createRadialGradient(x - 5, y - 6, 2, x, y, 19);
+      rg.addColorStop(0, '#FFF3D0'); rg.addColorStop(0.45, '#F2A43C'); rg.addColorStop(1, '#D9771C');
+      ctx.save();
+      ctx.shadowColor = 'rgba(242,164,60,.75)'; ctx.shadowBlur = 16;
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(x - 4.5, y - 5, 3.4, 0, Math.PI * 2); ctx.fill();
+      // sparkle cross
+      ctx.strokeStyle = 'rgba(255,249,239,.85)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      const k = 10 + Math.sin(elapsed * 5 + c.id) * 2;
+      ctx.beginPath(); ctx.moveTo(x + 19, y - k); ctx.lineTo(x + 19, y - k + 6); ctx.moveTo(x + 16, y - k + 3); ctx.lineTo(x + 22, y - k + 3); ctx.stroke();
+    }
+  }
+
+  function drawMiga(px, feetY, v) {
+    const squash = landSquash > 0 ? 1 - landSquash * 0.7 : 1;
+    const stretch = (!grounded) ? 1 + Math.min(0.08, Math.abs(v) / 9000) : 1;
+    // shadow only when over a tile
+    if (tileAt(worldX)) {
+      ctx.fillStyle = 'rgba(80,35,12,.22)';
+      ctx.beginPath(); ctx.ellipse(px, GROUND + 38, 30, 6, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.save();
+    ctx.translate(px, feetY - 30);
+    const rot = grounded ? 0 : Math.max(-0.2, Math.min(0.2, v / 3200));
+    ctx.rotate(rot);
+    ctx.scale(stretch / Math.sqrt(squash), squash * stretch);
+    // feet
+    ctx.fillStyle = '#6B3A1B';
+    ctx.beginPath(); ctx.ellipse(-15, 28, 12, 8, -0.25, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(15, 28, 12, 8, 0.25, 0, Math.PI * 2); ctx.fill();
+    // body cookie
+    const bg = ctx.createRadialGradient(-12, -14, 4, 0, 0, 40);
+    bg.addColorStop(0, '#FFE2AC'); bg.addColorStop(0.42, '#F0B25B'); bg.addColorStop(0.8, '#D07A2B'); bg.addColorStop(1, '#9E5320');
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.ellipse(0, 0, 37, 33, 0, 0, Math.PI * 2); ctx.fill();
+    // bite (shows page cream)
+    ctx.fillStyle = '#F8E9D1'; ctx.beginPath(); ctx.arc(25, -18, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(120,60,18,.35)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(25, -18, 15, 0.6, 2.4); ctx.stroke();
+    // sugar freckles
+    ctx.fillStyle = 'rgba(255,244,220,.9)';
+    [[-22, -14, 2.1], [-14, -22, 1.6], [-4, -17, 1.3], [-28, -3, 1.5], [4, -23, 1.2]].forEach(([x, y, r]) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); });
+    // cheeks
+    ctx.fillStyle = 'rgba(240,120,90,.55)';
+    ctx.beginPath(); ctx.ellipse(-26, 7, 7.5, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(26, 7, 7.5, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+    // eyes
+    ctx.fillStyle = '#2A130B';
+    ctx.beginPath(); ctx.ellipse(-11, -5, 4.6, 5.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(11, -5, 4.6, 5.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.beginPath(); ctx.arc(-12.4, -7.4, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(9.6, -7.4, 1.5, 0, Math.PI * 2); ctx.fill();
+    // smile
+    ctx.strokeStyle = '#2A130B'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, 4, 11, 0.18 * Math.PI, 0.82 * Math.PI); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawParticles(cam) {
+    for (const s of sparkles) {
+      const a = Math.max(0, s.life / s.max);
+      ctx.globalAlpha = a; ctx.fillStyle = s.color;
+      ctx.beginPath(); ctx.arc(s.x - cam, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const f of floaters) {
+      const a = Math.min(1, f.life / 0.35);
+      ctx.globalAlpha = a; ctx.fillStyle = f.color;
+      ctx.font = '800 24px Bricolage, Arial, sans-serif';
+      ctx.fillText(f.text, f.x - cam, f.y);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function draw() {
+    ctx.save();
+    if (shake > 0) ctx.translate((Math.random() - 0.5) * 10 * shake, (Math.random() - 0.5) * 8 * shake);
+    drawBackground();
+    const cam = worldX - PLAYER_X;
+    drawTiles(cam);
+    drawHazards(cam);
+    drawCrumbs(cam);
+    drawMiga(PLAYER_X, py, vy);
+    drawParticles(cam);
+    ctx.restore();
+    // soft vignette
+    const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, H * 0.85);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(70,30,10,.14)');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    let dt = (now - last) / 1000; last = now;
+    if (!isFinite(dt) || dt < 0) dt = 0;
+    dt = Math.min(dt, 0.05);
+    update(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  // ── input ────────────────────────────────────────────────
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+      if (phase === 'playing') { e.preventDefault(); jump(); }
+      else if (phase === 'idle' && e.code === 'Space') { e.preventDefault(); startGame(); }
+    }
+  }, { passive: false });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (phase === 'playing') jump();
+  });
+  startBtn.addEventListener('click', startGame);
+  againBtn.addEventListener('click', startGame);
+
+  // expose read-only-ish state for QA / debugging
+  window.__recreo = {
+    get state() { return { phase, worldX, py, vy, grounded, coyote, timeLeft, picked, total: TOTAL_CRUMBS, slowTimer, lastSafeX, crumbsLeft: crumbs.filter(c => !c.got).length }; },
+    startGame, jump,
+  };
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
