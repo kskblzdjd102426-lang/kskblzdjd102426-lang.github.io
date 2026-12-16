@@ -28,7 +28,7 @@
         <string name="Name">RecreoServer</string>
         <token name="RunContext">0</token>
         <string name="Source"><![CDATA[-- RECREO · Rayuela Dulce — build completo para Rojo (auto-genera greybox si no existe)
--- El greybox se crea en el servidor al iniciar si Workspace.RecreoGreybox no existe.
+-- Generado por make_bundle.py a partir de roblox/SetupKit.lua + roblox/RecreoServer.server.lua
 do
 	local CollectionService = game:GetService("CollectionService")
 	local Workspace = game:GetService("Workspace")
@@ -112,13 +112,13 @@ for i, pos in ipairs(crumbPositions) do
 end
 
 -- Meta (tag "Finish")
-local finish = makePart("Finish", Vector3.new(9, 1.2, 6), Vector3.new(0, 1.0, -41), Color3.fromRGB(232, 80, 31), Enum.Material.Neon)
+local finish = makePart("Finish", Vector3.new(8, 0.8, 7), Vector3.new(0, 0.8, -38.5), Color3.fromRGB(232, 80, 31), Enum.Material.Neon)
 finish.CanTouch = true
 finish.CanCollide = true
 CollectionService:AddTag(finish, "Finish")
 
 -- Cartel simple de meta
-local sign = makePart("FinishSign", Vector3.new(9, 2, 0.6), Vector3.new(0, 4, -44), Color3.fromRGB(43, 20, 10), Enum.Material.SmoothPlastic)
+local sign = makePart("FinishSign", Vector3.new(9, 2, 0.6), Vector3.new(0, 4, -42.5), Color3.fromRGB(43, 20, 10), Enum.Material.SmoothPlastic)
 local gui = Instance.new("SurfaceGui")
 gui.Face = Enum.NormalId.Front
 gui.CanvasSize = Vector2.new(900, 200)
