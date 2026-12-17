@@ -1,0 +1,105 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-17T04:04:14.891Z",
+    "runsPerStrategy": 8,
+    "totalRuns": 40,
+    "note": "SIMULATED players, not human playtests"
+  },
+  "strategies": [
+    {
+      "strategy": "collector",
+      "runs": 8,
+      "wins": 8,
+      "winRate": 100,
+      "avgTimeUsed": 19,
+      "medianTimeUsed": 19,
+      "avgCrumbs": 9,
+      "avgStars": 2,
+      "stars": {
+        "0": 0,
+        "1": 0,
+        "2": 8,
+        "3": 0
+      },
+      "avgJumps": 18,
+      "avgFalls": 1,
+      "errors": 0
+    },
+    {
+      "strategy": "expert_gap",
+      "runs": 8,
+      "wins": 8,
+      "winRate": 100,
+      "avgTimeUsed": 26,
+      "medianTimeUsed": 26,
+      "avgCrumbs": 1,
+      "avgStars": 1,
+      "stars": {
+        "0": 0,
+        "1": 8,
+        "2": 0,
+        "3": 0
+      },
+      "avgJumps": 11,
+      "avgFalls": 2,
+      "errors": 0
+    },
+    {
+      "strategy": "casual",
+      "runs": 8,
+      "wins": 8,
+      "winRate": 100,
+      "avgTimeUsed": 35.6,
+      "medianTimeUsed": 37.5,
+      "avgCrumbs": 3.38,
+      "avgStars": 1,
+      "stars": {
+        "0": 0,
+        "1": 8,
+        "2": 0,
+        "3": 0
+      },
+      "avgJumps": 12.8,
+      "avgFalls": 5.13,
+      "errors": 0
+    },
+    {
+      "strategy": "random",
+      "runs": 8,
+      "wins": 6,
+      "winRate": 75,
+      "avgTimeUsed": 54.1,
+      "medianTimeUsed": 58,
+      "avgCrumbs": 5.5,
+      "avgStars": 1.38,
+      "stars": {
+        "0": 0,
+        "1": 5,
+        "2": 3,
+        "3": 0
+      },
+      "avgJumps": 16.4,
+      "avgFalls": 10.75,
+      "errors": 0
+    },
+    {
+      "strategy": "idle",
+      "runs": 8,
+      "wins": 0,
+      "winRate": 0,
+      "avgTimeUsed": 60,
+      "medianTimeUsed": 60,
+      "avgCrumbs": 0,
+      "avgStars": 1,
+      "stars": {
+        "0": 0,
+        "1": 8,
+        "2": 0,
+        "3": 0
+      },
+      "avgJumps": 0,
+      "avgFalls": 18,
+      "errors": 0
+    }
+  ]
+}

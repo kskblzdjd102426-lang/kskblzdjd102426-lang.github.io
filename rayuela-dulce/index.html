@@ -273,6 +273,10 @@
       if (vy >= 0 && py >= GROUND && tile) {
         py = GROUND; vy = 0; grounded = true; landSquash = 0.14;
         beep(240, 0.045, 'sine', 0.03);
+      } else if (!tile && vy > 0 && py > GROUND + 34) {
+        // QA fix: without this, a player who never jumps only drops ~48 px across a 40 px gap
+        // and gets snapped onto the next tile. That let an idle bot win in 19 s.
+        respawn();
       }
     }
     if (py > GROUND + 200) respawn();
