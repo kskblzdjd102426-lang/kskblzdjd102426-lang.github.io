@@ -1,0 +1,38 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-17T04:09:14.205Z",
+    "note": "Production smoke after gap fix; simulated bots via jump()"
+  },
+  "results": [
+    {
+      "strategy": "idle",
+      "url": "https://kskblzdjd102426-lang.github.io/rayuela-dulce/",
+      "result": {
+        "won": false,
+        "picked": 0,
+        "total": 10,
+        "used": 60,
+        "stars": 1
+      },
+      "jumps": 0,
+      "falls": 18,
+      "wallSec": 7.8,
+      "errs": []
+    },
+    {
+      "strategy": "collector",
+      "url": "https://kskblzdjd102426-lang.github.io/rayuela-dulce/",
+      "result": {
+        "won": true,
+        "picked": 9,
+        "total": 10,
+        "used": 19,
+        "stars": 2
+      },
+      "jumps": 18,
+      "falls": 1,
+      "wallSec": 14.1,
+      "errs": []
+    }
+  ]
+}

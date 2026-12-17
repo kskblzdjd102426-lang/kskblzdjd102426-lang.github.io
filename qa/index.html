@@ -53,6 +53,12 @@ footer{margin-top:48px;padding-top:16px;border-top:2px solid var(--ink);display:
 <h2>Roblox Studio · operaciones simuladas</h2>
 <p class="note">Studio 0.751.0.7511587 · Play real · Output del servidor · lugar: recreo-rayuela-dulce.rbxlx</p>
 <div class="grid"><figure><img loading='lazy' src='evidence/rob-s1-idle-timeout.webp' alt='Roblox · idle 60 s → ¡TIEMPO! 1/10 · 60 s · 1★'/><figcaption>Roblox · idle 60 s → ¡TIEMPO! 1/10 · 60 s · 1★</figcaption></figure><figure><img loading='lazy' src='evidence/rob-s2-restart-after-timeout.webp' alt='Roblox · OTRA RONDA after timeout → fresh HUD 1/10'/><figcaption>Roblox · OTRA RONDA after timeout → fresh HUD 1/10</figcaption></figure><figure><img loading='lazy' src='evidence/rob-s3-fall-respawn.webp' alt='Roblox · walked off course → teleport to StartPad + toast'/><figcaption>Roblox · walked off course → teleport to StartPad + toast</figcaption></figure><figure><img loading='lazy' src='evidence/rob-s4-collector-run.webp' alt='Roblox · collector route → ¡META! 3/10 · 23 s · 1★'/><figcaption>Roblox · collector route → ¡META! 3/10 · 23 s · 1★</figcaption></figure><figure><img loading='lazy' src='evidence/rob-s5-output-multi.webp' alt='Roblox Studio Output · 3 sessions, 0 errors/warnings'/><figcaption>Roblox Studio Output · 3 sessions, 0 errors/warnings</figcaption></figure><figure><img loading='lazy' src='evidence/rob-s6-restart-after-meta.webp' alt='Roblox · OTRA RONDA after META → fresh HUD 1/10 · 59 s'/><figcaption>Roblox · OTRA RONDA after META → fresh HUD 1/10 · 59 s</figcaption></figure></div>
+<h2>Input real + producción</h2>
+<ul>
+<li><b>Teclado (Space real, keydown/keyup):</b> 11 saltos → META · 1/10 · 26 s · 1★ · 0 errores JS · 15.4 s de reloj. No usa <code>jump()</code> directo.</li>
+<li><b>Tap táctil (viewport 390×844, <code>touchscreen.tap</code> real sobre el canvas):</b> 11 saltos → META · 1/10 · 26 s · 1★ · 0 errores JS · 15.6 s de reloj.</li>
+<li><b>Smoke en producción</b> (https://kskblzdjd102426-lang.github.io/rayuela-dulce/ después del fix): <b>idle</b> → won=false · 0/10 · 60 s · 18 caídas · 7.8 s; <b>collector</b> → won=true · 9/10 · 19 s · 2★ · 1 caída; 0 errores JS.</li>
+</ul>
 <h2>Cómo leer esto</h2>
 <ul>
 <li><b>collector</b> (bot óptimo): salta cada hueco y persigue cada miguita → <b>9/10 miguitas, 19 s, 2★, 100% de victoria</b> (1 caída prom.). Sirve para ver el techo del nivel y detectar que falta 1 miguita para 3★.</li>

@@ -1,0 +1,34 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-17T04:08:34.425Z",
+    "note": "Real input path QA: Space keydown and touchscreen tap; not direct jump() calls"
+  },
+  "results": [
+    {
+      "mode": "keyboard",
+      "jumps": 11,
+      "wallSec": 15.4,
+      "result": {
+        "won": true,
+        "picked": 1,
+        "total": 10,
+        "used": 26,
+        "stars": 1
+      },
+      "errs": []
+    },
+    {
+      "mode": "touch",
+      "jumps": 11,
+      "wallSec": 15.6,
+      "result": {
+        "won": true,
+        "picked": 1,
+        "total": 10,
+        "used": 26,
+        "stars": 1
+      },
+      "errs": []
+    }
+  ]
+}
